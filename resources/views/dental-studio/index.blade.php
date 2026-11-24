@@ -1,5 +1,9 @@
 @extends('layouts.app')
 
+@php
+    $isArabic = str_starts_with(app()->getLocale(), 'ar');
+@endphp
+
 @section('content')
     <div class="container-fluid py-4 dental-page">
 
@@ -145,6 +149,10 @@
                                 {{ __('messages.crown') }}
                             </button>
 
+                            <button type="button" data-condition="Implant" class="condition implant">
+                                {{ $isArabic ? 'زراعة الأسنان' : 'Dental Implant' }}
+                            </button>
+
                             <button type="button" data-condition="Missing" class="condition missing">
                                 {{ __('messages.missing') }}
                             </button>
@@ -174,6 +182,10 @@
                                 {{ __('messages.cleaning') }}
                             </option>
 
+                            <option value="Teeth Cleaning">
+                                {{ $isArabic ? 'تنظيف الأسنان' : 'Teeth Cleaning' }}
+                            </option>
+
                             <option value="Filling">
                                 {{ __('messages.filling') }}
                             </option>
@@ -184,6 +196,10 @@
 
                             <option value="Crown">
                                 {{ __('messages.crown') }}
+                            </option>
+
+                            <option value="Implant">
+                                {{ $isArabic ? 'زراعة الأسنان' : 'Dental Implant' }}
                             </option>
 
                             <option value="Extraction">
@@ -251,6 +267,11 @@
                     </span>
 
                     <span>
+                        <i class="dot implant-dot"></i>
+                        {{ $isArabic ? 'زراعة الأسنان' : 'Dental Implant' }}
+                    </span>
+
+                    <span>
                         <i class="dot missing-dot"></i>
                         {{ __('messages.missing') }}
                     </span>
@@ -270,11 +291,16 @@
     <div class="card border-0 shadow-sm mt-4 chart-card">
 
         <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-            <h5 class="mb-0">Dental Treatment Summary</h5>
+
+            <h5 class="mb-0">
+                {{ $isArabic ? 'ملخص علاجات الأسنان' : 'Dental Treatment Summary' }}
+            </h5>
 
             <span class="badge bg-dark">
-                <span id="dental-summary-count">0</span> Teeth
+                <span id="dental-summary-count">0</span>
+                {{ $isArabic ? 'أسنان' : 'Teeth' }}
             </span>
+
         </div>
 
         <div class="card-body">
@@ -284,11 +310,12 @@
 
                     <thead>
                         <tr>
-                            <th>Tooth No.</th>
-                            <th>Condition</th>
-                            <th>Treatment</th>
-                            <th>Treatment Status</th>
-                            <th>Clinical Notes</th>
+                            <th>{{ $isArabic ? 'رقم السن' : 'Tooth No.' }}</th>
+                            <th>{{ $isArabic ? 'حالة السن' : 'Condition' }}</th>
+                            <th>{{ $isArabic ? 'العلاج' : 'Treatment' }}</th>
+                            <th>{{ $isArabic ? 'حالة العلاج' : 'Treatment Status' }}</th>
+                            <th>{{ $isArabic ? 'الملاحظات الطبية' : 'Clinical Notes' }}</th>
+                            <th>{{ $isArabic ? 'تاريخ الحفظ' : 'Date Saved' }}</th>
                         </tr>
                     </thead>
 
@@ -298,7 +325,7 @@
             </div>
 
             <p id="dental-summary-empty" class="text-muted text-center py-4 mb-0">
-                No teeth have been recorded for this patient yet.
+                {{ $isArabic ? 'لا توجد سجلات أسنان لهذا المريض حتى الآن' : 'No teeth have been recorded for this patient yet.' }}
             </p>
 
         </div>
@@ -473,6 +500,10 @@
             color: #bd8120;
         }
 
+        .implant {
+            color: #087e8b;
+        }
+
         .missing {
             color: #737373;
         }
@@ -534,6 +565,10 @@
 
         .crown-dot {
             background: #d9a52e;
+        }
+
+        .implant-dot {
+            background: #087e8b;
         }
 
         .missing-dot {

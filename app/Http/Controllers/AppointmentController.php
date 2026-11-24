@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Http\Controllers;
 
 use App\Models\Appointment;
@@ -515,6 +514,26 @@ class AppointmentController extends Controller
     // Cancel Appointment
     // =========================================
 
+    public function destroy(Appointment $appointment)
+    {
+        $this->ensureAppointmentAccess($appointment);
+
+        if ($appointment->status === 'cancelled') {
+            return back()->with('success', 'Appointment is already cancelled.');
+        }
+
+        $appointment->update([
+            'status' => 'cancelled',
+        ]);
+
+        return back()->with('success', 'Appointment cancelled successfully.');
+    }
+
+
+    // =========================================
+    // Update Appointment Status
+    // =========================================
+
     public function updateStatus(Request $request, Appointment $appointment)
     {
         $this->ensureAppointmentAccess($appointment);
@@ -532,6 +551,7 @@ class AppointmentController extends Controller
 
         return back()->with('success', 'Appointment status updated successfully.');
     }
+
 
     // =========================================
     // Check Appointment Availability

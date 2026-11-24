@@ -88,7 +88,8 @@
 
                             <div class="calendar-day-appointments">
                                 @foreach ($dayAppointments as $appointment)
-                                    <button type="button" class="calendar-appointment appointment-item"
+                                    <button type="button"
+                                        class="calendar-appointment appointment-item {{ $appointment->status === 'cancelled' ? 'cancelled-appointment' : '' }}"
                                         data-id="{{ $appointment->id }}"
                                         data-patient="{{ $appointment->patient->first_name ?? '' }} {{ $appointment->patient->last_name ?? '' }}"
                                         data-patient-id="{{ $appointment->patient_id }}"
@@ -97,6 +98,7 @@
                                         data-time="{{ \Carbon\Carbon::parse($appointment->appointment_time)->format('H:i') }}"
                                         data-duration="{{ $appointment->duration ?? 30 }}"
                                         data-status="{{ $appointment->status }}" data-notes="{{ $appointment->notes }}"
+                                        data-treatment-type="{{ $appointment->treatment_type ?? '' }}"
                                         data-bs-toggle="tooltip" title="Click to edit appointment">
 
                                         <span class="appointment-time">
@@ -153,7 +155,6 @@
 
                 <div class="modal-header">
                     <h5 class="modal-title" id="appointmentModalTitle">New Appointment</h5>
-
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
 
@@ -164,6 +165,7 @@
                     <div class="modal-body modal-body-custom">
 
                         <input type="hidden" id="appointment_id" name="appointment_id">
+                        <input type="hidden" id="treatment_type" name="treatment_type">
 
                         {{-- Patient Type --}}
                         <div class="mb-3">
@@ -173,7 +175,6 @@
                                 <label class="patient-type-card">
                                     <input type="radio" name="patient_type" value="existing" id="existingPatientRadio"
                                         checked>
-
                                     <span>
                                         <i class="fas fa-user-check"></i>
                                         Existing Patient
@@ -182,7 +183,6 @@
 
                                 <label class="patient-type-card">
                                     <input type="radio" name="patient_type" value="new" id="newPatientRadio">
-
                                     <span>
                                         <i class="fas fa-user-plus"></i>
                                         New Patient
@@ -229,7 +229,6 @@
                             </div>
                         </div>
 
-
                         {{-- New Patient --}}
                         <div id="newPatientSection" class="mb-3" style="display:none;">
 
@@ -238,14 +237,12 @@
                             <div class="row">
                                 <div class="col-md-6 mb-3">
                                     <label for="first_name" class="form-label">First Name</label>
-
                                     <input type="text" class="form-control new-patient-field" id="first_name"
                                         name="first_name" placeholder="First name" disabled>
                                 </div>
 
                                 <div class="col-md-6 mb-3">
                                     <label for="last_name" class="form-label">Last Name</label>
-
                                     <input type="text" class="form-control new-patient-field" id="last_name"
                                         name="last_name" placeholder="Last name" disabled>
                                 </div>
@@ -253,7 +250,6 @@
 
                             <div class="mb-3">
                                 <label for="phone" class="form-label">Phone Number</label>
-
                                 <input type="text" class="form-control new-patient-field" id="phone"
                                     name="phone" placeholder="Patient phone number" disabled>
                             </div>
@@ -268,7 +264,6 @@
 
                             <div class="col-md-6 mb-3">
                                 <label for="appointment_date" class="form-label">Appointment Date</label>
-
                                 <input type="date" class="form-control" id="appointment_date" name="appointment_date"
                                     min="{{ now()->toDateString() }}" required>
                             </div>
@@ -277,7 +272,6 @@
                                 <label for="doctor_id" class="form-label">Doctor</label>
 
                                 <select class="form-select" id="doctor_id" name="doctor_id" required>
-
                                     <option value="">Choose Doctor</option>
 
                                     @foreach ($doctors as $doctor)
@@ -285,19 +279,16 @@
                                             {{ $doctor->full_name }}
                                         </option>
                                     @endforeach
-
                                 </select>
                             </div>
 
                         </div>
 
                         <div class="row">
-
                             <div class="col-md-12 mb-3">
                                 <label for="appointment_time" class="form-label">Available Time</label>
 
                                 <select class="form-select" id="appointment_time" name="appointment_time" required>
-
                                     <option value="">Select date and doctor first</option>
                                 </select>
 
@@ -305,7 +296,6 @@
                                     Available appointment times will appear here.
                                 </small>
                             </div>
-
                         </div>
 
                         <div class="mb-3">
@@ -313,6 +303,7 @@
 
                             <select class="form-select" id="status" name="status" required>
                                 <option value="scheduled">Scheduled</option>
+                                <option value="in_clinic">In Clinic</option>
                                 <option value="completed">Completed</option>
                                 <option value="cancelled">Cancelled</option>
                             </select>
@@ -320,15 +311,18 @@
 
                         <div class="mb-3">
                             <label for="notes" class="form-label">Notes</label>
-
                             <textarea class="form-control" id="notes" name="notes" rows="3" placeholder="Additional notes..."></textarea>
                         </div>
 
                     </div>
 
                     <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-danger d-none" id="cancelAppointmentButton">
+                            <i class="fas fa-ban me-1"></i> Cancel Appointment
+                        </button>
+
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                            Cancel
+                            Close
                         </button>
 
                         <button type="submit" class="btn gold-button" id="saveAppointmentButton">
@@ -341,7 +335,6 @@
             </div>
         </div>
     </div>
-
     <style>
         .calendar-card {
             border-radius: 14px;
@@ -574,6 +567,22 @@
             color: #888;
             margin-top: 3px;
         }
+
+        /* Cancelled appointments */
+        .calendar-appointment.cancelled-appointment {
+            background: #dc3545 !important;
+            border-left: 4px solid #a71d2a !important;
+            color: #fff !important;
+        }
+
+        .calendar-appointment.cancelled-appointment .appointment-time,
+        .calendar-appointment.cancelled-appointment .appointment-patient {
+            color: #fff !important;
+        }
+
+        .calendar-appointment.cancelled-appointment:hover {
+            background: #bb2d3b !important;
+        }
     </style>
 
     @php
@@ -597,6 +606,8 @@
             const appointmentModalElement = document.getElementById('appointmentModal');
             const appointmentModal = new bootstrap.Modal(appointmentModalElement);
 
+            const dayDetailsModalElement = document.getElementById('dayDetailsModal');
+
             const appointmentForm = document.getElementById('appointmentForm');
 
             const newAppointmentButton = document.getElementById('newAppointmentButton');
@@ -617,13 +628,23 @@
             const slotsMessage = document.getElementById('slotsMessage');
 
             const appointmentId = document.getElementById('appointment_id');
+            const treatmentTypeInput = document.getElementById('treatment_type');
+
+            const cancelAppointmentButton = document.getElementById('cancelAppointmentButton');
+            const saveAppointmentButton = document.getElementById('saveAppointmentButton');
+
+            const statusSelect = document.getElementById('status');
+            const inClinicOption = statusSelect.querySelector('option[value="in_clinic"]');
 
             let editingAppointment = false;
             let originalAppointment = null;
 
-            const serverToday = @json(now()->toDateString());
+            const patientOptions = document.getElementById('patientOptions');
+            const patientItems = document.querySelectorAll('.patient-option');
+            const noPatientsFound = document.getElementById('noPatientsFound');
 
             function togglePatientType() {
+
                 const isNewPatient = newPatientRadio.checked;
 
                 existingPatientSection.style.display = isNewPatient ? 'none' : 'block';
@@ -642,9 +663,6 @@
             newPatientRadio.addEventListener('change', togglePatientType);
 
             togglePatientType();
-            const patientOptions = document.getElementById('patientOptions');
-            const patientItems = document.querySelectorAll('.patient-option');
-            const noPatientsFound = document.getElementById('noPatientsFound');
 
             patientSearch.addEventListener('focus', function() {
                 patientOptions.classList.remove('d-none');
@@ -694,23 +712,34 @@
             });
 
             function resetForm() {
+
                 appointmentForm.reset();
 
                 appointmentForm.action = @json(route('appointments.store'));
 
                 const oldMethodInput = appointmentForm.querySelector('input[name="_method"]');
+
                 if (oldMethodInput) {
                     oldMethodInput.remove();
                 }
 
                 appointmentId.value = '';
+                treatmentTypeInput.value = '';
 
                 editingAppointment = false;
                 originalAppointment = null;
 
                 document.getElementById('appointmentModalTitle').textContent = 'New Appointment';
 
-                document.getElementById('saveAppointmentButton').textContent = 'Save Appointment';
+                saveAppointmentButton.textContent = 'Save Appointment';
+                saveAppointmentButton.disabled = false;
+
+                cancelAppointmentButton.classList.add('d-none');
+
+                // in_clinic is allowed only when editing an existing appointment
+                if (inClinicOption) {
+                    inClinicOption.disabled = true;
+                }
 
                 existingPatientRadio.checked = true;
                 newPatientRadio.checked = false;
@@ -724,6 +753,8 @@
                 });
 
                 noPatientsFound.classList.add('d-none');
+
+                togglePatientType();
             }
 
             newAppointmentButton.addEventListener('click', function() {
@@ -732,7 +763,9 @@
             });
 
             document.querySelectorAll('.add-day-appointment').forEach(function(button) {
+
                 button.addEventListener('click', function() {
+
                     resetForm();
 
                     appointmentDate.value = this.dataset.date;
@@ -745,20 +778,28 @@
 
                 const date = appointmentDate.value;
                 const doctorId = doctorSelect.value;
+
                 const duration = editingAppointment && originalAppointment ?
                     originalAppointment.duration :
                     null;
 
                 if (!date || !doctorId) {
+
                     timeSelect.innerHTML = '<option value="">Select date and doctor first</option>';
+
                     slotsMessage.textContent = 'Choose a date and doctor to see available times.';
+
                     return;
                 }
 
                 timeSelect.innerHTML = '<option value="">Loading available times...</option>';
+
                 slotsMessage.textContent = 'Checking available appointment times...';
 
-                const url = new URL(@json(route('appointments.available-slots')), window.location.origin);
+                const url = new URL(
+                    @json(route('appointments.available-slots')),
+                    window.location.origin
+                );
 
                 url.searchParams.append('appointment_date', date);
                 url.searchParams.append('doctor_id', doctorId);
@@ -768,6 +809,7 @@
                 }
 
                 try {
+
                     const response = await fetch(url, {
                         headers: {
                             'Accept': 'application/json',
@@ -787,6 +829,7 @@
                     if (Array.isArray(slots) && slots.length > 0) {
 
                         slots.forEach(function(slot) {
+
                             const time = typeof slot === 'string' ? slot : slot.value;
 
                             const label = typeof slot === 'string' ?
@@ -806,15 +849,18 @@
                         slotsMessage.textContent = 'Choose one of the available times.';
 
                     } else {
+
                         slotsMessage.textContent = data.message || 'No available times for this date.';
                     }
 
                     if (preserveTime) {
+
                         const exists = Array.from(timeSelect.options).some(function(option) {
                             return option.value === preserveTime;
                         });
 
                         if (!exists) {
+
                             const option = document.createElement('option');
 
                             option.value = preserveTime;
@@ -827,14 +873,17 @@
                     }
 
                 } catch (error) {
+
                     console.error(error);
 
                     timeSelect.innerHTML = '<option value="">Unable to load available times</option>';
+
                     slotsMessage.textContent = 'Please try again.';
                 }
             }
 
             function formatTime(time) {
+
                 if (!time) return '';
 
                 const parts = time.split(':');
@@ -850,16 +899,25 @@
             }
 
             appointmentDate.addEventListener('change', function() {
-                const preserve = canPreserveOriginalTime() ? originalAppointment.time : null;
+
+                const preserve = canPreserveOriginalTime() ?
+                    originalAppointment.time :
+                    null;
+
                 loadAvailableSlots(preserve);
             });
 
             doctorSelect.addEventListener('change', function() {
-                const preserve = canPreserveOriginalTime() ? originalAppointment.time : null;
+
+                const preserve = canPreserveOriginalTime() ?
+                    originalAppointment.time :
+                    null;
+
                 loadAvailableSlots(preserve);
             });
 
             function canPreserveOriginalTime() {
+
                 if (!editingAppointment || !originalAppointment) {
                     return false;
                 }
@@ -883,21 +941,32 @@
 
                 appointmentId.value = button.dataset.id;
 
-                appointmentForm.action = @json(url('/appointments')) + '/' + button.dataset.id;
+                appointmentForm.action =
+                    @json(url('/appointments')) + '/' + encodeURIComponent(button.dataset.id);
 
                 let methodInput = appointmentForm.querySelector('input[name="_method"]');
 
                 if (!methodInput) {
+
                     methodInput = document.createElement('input');
+
                     methodInput.type = 'hidden';
                     methodInput.name = '_method';
+
                     appointmentForm.appendChild(methodInput);
                 }
 
                 methodInput.value = 'PUT';
 
                 document.getElementById('appointmentModalTitle').textContent = 'Edit Appointment';
-                document.getElementById('saveAppointmentButton').textContent = 'Update Appointment';
+
+                saveAppointmentButton.textContent = 'Update Appointment';
+
+                cancelAppointmentButton.classList.remove('d-none');
+
+                if (inClinicOption) {
+                    inClinicOption.disabled = false;
+                }
 
                 existingPatientRadio.checked = true;
                 newPatientRadio.checked = false;
@@ -910,8 +979,11 @@
                 appointmentDate.value = button.dataset.date;
                 doctorSelect.value = button.dataset.doctorId;
 
-                document.getElementById('status').value = button.dataset.status || 'scheduled';
+                statusSelect.value = button.dataset.status || 'scheduled';
+
                 document.getElementById('notes').value = button.dataset.notes || '';
+
+                treatmentTypeInput.value = button.dataset.treatmentType || '';
 
                 loadAvailableSlots(button.dataset.time);
 
@@ -919,9 +991,52 @@
             }
 
             document.querySelectorAll('.appointment-item').forEach(function(button) {
+
                 button.addEventListener('click', function() {
                     openEditAppointment(this);
                 });
+            });
+
+            // Cancel appointment
+            cancelAppointmentButton.addEventListener('click', function() {
+
+                if (!editingAppointment || !appointmentId.value) {
+                    return;
+                }
+
+                const confirmed = confirm('Are you sure you want to cancel this appointment?');
+
+                if (!confirmed) {
+                    return;
+                }
+
+                const cancelForm = document.createElement('form');
+
+                cancelForm.method = 'POST';
+
+                cancelForm.action =
+                    @json(url('/appointments')) + '/' + encodeURIComponent(appointmentId.value);
+
+                const csrfToken = appointmentForm.querySelector('input[name="_token"]').value;
+
+                const csrfInput = document.createElement('input');
+
+                csrfInput.type = 'hidden';
+                csrfInput.name = '_token';
+                csrfInput.value = csrfToken;
+
+                const methodInput = document.createElement('input');
+
+                methodInput.type = 'hidden';
+                methodInput.name = '_method';
+                methodInput.value = 'DELETE';
+
+                cancelForm.appendChild(csrfInput);
+                cancelForm.appendChild(methodInput);
+
+                document.body.appendChild(cancelForm);
+
+                cancelForm.submit();
             });
 
             appointmentForm.addEventListener('submit', function(event) {
@@ -935,32 +1050,43 @@
                     const phone = document.getElementById('phone').value.trim();
 
                     if (!firstName || !lastName || !phone) {
+
                         event.preventDefault();
+
                         alert('Please complete the new patient information.');
+
                         return;
                     }
 
                 } else {
 
                     if (!patientSelect.value) {
+
                         event.preventDefault();
+
                         alert('Please select a patient.');
+
                         return;
                     }
                 }
 
                 if (!appointmentDate.value || !doctorSelect.value || !timeSelect.value) {
+
                     event.preventDefault();
+
                     alert('Please select the appointment date, doctor, and time.');
+
                     return;
                 }
 
-                document.getElementById('saveAppointmentButton').disabled = true;
-                document.getElementById('saveAppointmentButton').textContent = 'Saving...';
+                saveAppointmentButton.disabled = true;
+
+                saveAppointmentButton.textContent = 'Saving...';
             });
 
             appointmentModalElement.addEventListener('hidden.bs.modal', function() {
-                document.getElementById('saveAppointmentButton').disabled = false;
+
+                saveAppointmentButton.disabled = false;
             });
 
             // Day details
@@ -968,20 +1094,26 @@
 
                 day.addEventListener('click', function(event) {
 
-                    if (event.target.closest('.appointment-item') ||
-                        event.target.closest('.add-day-appointment')) {
+                    if (
+                        event.target.closest('.appointment-item') ||
+                        event.target.closest('.add-day-appointment')
+                    ) {
                         return;
                     }
 
                     const date = this.dataset.date;
+
                     const dayAppointments = @json($dayAppointmentsData);
 
                     const content = document.getElementById('dayDetailsContent');
+
                     const items = dayAppointments[date] || [];
 
                     if (!items.length) {
+
                         content.innerHTML =
                             '<p class="text-muted">No appointments for this date.</p>';
+
                     } else {
 
                         content.innerHTML = '';
@@ -989,21 +1121,56 @@
                         items.forEach(function(item) {
 
                             const row = document.createElement('div');
-                            row.className = 'border rounded p-2 mb-2';
+
+                            row.className = 'border rounded p-3 mb-2';
 
                             const patient = document.createElement('strong');
+
                             patient.textContent = item.patient;
 
                             const time = document.createElement('div');
+
                             time.textContent = item.time;
 
                             const status = document.createElement('small');
-                            status.className = 'text-muted';
+
+                            status.className = 'text-muted d-block mb-2';
+
                             status.textContent = item.status;
+
+                            const editButton = document.createElement('button');
+
+                            editButton.type = 'button';
+
+                            editButton.className = 'btn btn-sm btn-outline-primary';
+
+                            editButton.textContent = 'Edit Appointment';
+
+                            editButton.addEventListener('click', function() {
+
+                                const calendarButton = document.querySelector(
+                                    '.appointment-item[data-id="' + item.id +
+                                    '"]'
+                                );
+
+                                if (calendarButton) {
+
+                                    const modalInstance =
+                                        bootstrap.Modal.getInstance(
+                                            dayDetailsModalElement);
+
+                                    if (modalInstance) {
+                                        modalInstance.hide();
+                                    }
+
+                                    openEditAppointment(calendarButton);
+                                }
+                            });
 
                             row.appendChild(patient);
                             row.appendChild(time);
                             row.appendChild(status);
+                            row.appendChild(editButton);
 
                             content.appendChild(row);
                         });
@@ -1012,7 +1179,7 @@
                     document.querySelector('#dayDetailsModal .modal-title').textContent =
                         'Appointments - ' + date;
 
-                    new bootstrap.Modal(document.getElementById('dayDetailsModal')).show();
+                    bootstrap.Modal.getOrCreateInstance(dayDetailsModalElement).show();
                 });
             });
 

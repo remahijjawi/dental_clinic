@@ -1,3 +1,4 @@
+
 @php
     $clinicName = auth()->user()->clinic?->name ?? 'Dental Elite';
 @endphp
@@ -267,8 +268,8 @@
         }
 
         /* =================================
-   GLOBAL TYPOGRAPHY - DENTAL ELITE
-================================= */
+           GLOBAL TYPOGRAPHY - DENTAL ELITE
+        ================================= */
 
         :root {
             --font-page-title: 24px;
@@ -473,6 +474,15 @@
                         <span class="menu-icon"><i class="fas fa-file-invoice-dollar"></i></span>
                         <span>{{ __('messages.billing') }}</span>
                     </a>
+
+                    {{-- Receipt Vouchers --}}
+                    <a href="{{ route('receipts.index') }}"
+                        class="{{ request()->routeIs('receipts.*') ? 'active' : '' }}">
+                        <span class="menu-icon"><i class="fas fa-receipt"></i></span>
+                        <span>
+                            {{ app()->getLocale() == 'ar' ? 'سندات القبض' : 'Receipt Vouchers' }}
+                        </span>
+                    </a>
                 @endif
 
                 <a href="{{ route('inventory.index') }}"
@@ -480,7 +490,6 @@
                     <span class="menu-icon"><i class="fas fa-boxes-stacked"></i></span>
                     <span>{{ __('messages.inventory') }}</span>
                 </a>
-
 
                 {{-- Laboratory Management --}}
 
@@ -503,11 +512,7 @@
                         <span>{{ app()->getLocale() == 'ar' ? 'فواتير المختبر' : 'Lab Invoices' }}</span>
                     </a>
                 @endif
-                ```
 
-                <badge color="success"></badge>
-
-               
                 <div class="menu-label secondary-label">
                     {{ __('messages.analytics') }}
                 </div>

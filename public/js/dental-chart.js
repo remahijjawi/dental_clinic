@@ -119,12 +119,23 @@ document.addEventListener('DOMContentLoaded', () => {
         savedRecords.forEach(record => {
             const row = document.createElement('tr');
 
+            const savedDate = record.updated_at || record.created_at;
+
+            const formattedDate = savedDate
+                ? new Date(savedDate).toLocaleDateString('en-GB', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric'
+                })
+                : '—';
+
             const values = [
                 record.tooth_number,
                 record.condition_status || '—',
                 record.treatment || '—',
                 record.treatment_status || '—',
-                record.notes || '—'
+                record.notes || '—',
+                formattedDate
             ];
 
             values.forEach((value, index) => {
@@ -195,13 +206,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Create all 32 tooth markers
     addMarkers(
-        [18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28],
+        [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28],
         upper,
         'Upper Jaw'
     );
 
     addMarkers(
-        [38,37,36,35,34,33,32,31,41,42,43,44,45,46,47,48],
+        [38, 37, 36, 35, 34, 33, 32, 31, 41, 42, 43, 44, 45, 46, 47, 48],
         lower,
         'Lower Jaw'
     );

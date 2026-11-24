@@ -17,6 +17,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ClinicSettingsController;
 use App\Http\Controllers\InvoicePrintController;
@@ -159,22 +160,68 @@ Route::middleware(['auth', 'clinic'])->group(function () {
 
 
     // ========================================
-    // Billing and Payments
+    // Billing, Payments and Receipt Vouchers
     // ========================================
 
     Route::middleware('role:owner,secretary,admin')->group(function () {
 
+        // Invoices
         Route::resource('invoices', InvoiceController::class);
 
+        // Record Payment
         Route::post(
             '/invoices/{invoice}/payments',
             [PaymentController::class, 'store']
         )->name('invoices.payments.store');
 
+        // Print Invoice
         Route::get(
             '/invoices/{invoice}/print',
             [InvoicePrintController::class, 'show']
         )->name('invoices.print');
+
+
+        // ========================================
+        // Receipt Vouchers
+        // ========================================
+
+        // Receipt list
+        Route::get('/receipts', [ReceiptController::class, 'index'])
+            ->name('receipts.index');
+
+        // Create manual receipt
+        Route::get('/receipts/create', [ReceiptController::class, 'create'])
+            ->name('receipts.create');
+
+        // Store manual receipt
+        Route::post('/receipts', [ReceiptController::class, 'store'])
+            ->name('receipts.store');
+
+
+        // Manual receipt - Print
+        Route::get(
+            '/receipts/manual/{id}/print',
+            [ReceiptController::class, 'manualPrint']
+        )->name('receipts.manual.print');
+
+        // Manual receipt - Show
+        Route::get(
+            '/receipts/manual/{id}',
+            [ReceiptController::class, 'manualShow']
+        )->name('receipts.manual.show');
+
+
+        // Invoice payment receipt - Print
+        Route::get(
+            '/receipts/{id}/print',
+            [ReceiptController::class, 'print']
+        )->name('receipts.print');
+
+        // Invoice payment receipt - Show
+        Route::get(
+            '/receipts/{id}',
+            [ReceiptController::class, 'show']
+        )->name('receipts.show');
 
     });
 

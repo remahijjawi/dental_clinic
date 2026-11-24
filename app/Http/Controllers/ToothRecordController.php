@@ -17,7 +17,11 @@ class ToothRecordController extends Controller
         $clinicId = $user->clinic_id;
 
         // Ensure the authenticated user belongs to a clinic.
-        abort_unless($clinicId, 403, 'Your account is not assigned to a clinic.');
+        abort_unless(
+            $clinicId,
+            403,
+            'Your account is not assigned to a clinic.'
+        );
 
         // Find the patient only inside the authenticated clinic.
         $patient = Patient::where('clinic_id', $clinicId)
@@ -38,6 +42,7 @@ class ToothRecordController extends Controller
         }
 
         $validated = $request->validate([
+
             'tooth_number' => [
                 'required',
                 'integer',
@@ -57,6 +62,7 @@ class ToothRecordController extends Controller
                     'Filled',
                     'Root Canal',
                     'Crown',
+                    'Implant',
                     'Missing',
                     'Extraction',
                     'Other',
@@ -77,16 +83,23 @@ class ToothRecordController extends Controller
                 'nullable',
                 Rule::in([
                     'Cleaning',
+                    'Teeth Cleaning',
                     'Filling',
                     'Root Canal Treatment',
                     'Crown',
+                    'Implant',
                     'Extraction',
                     'Scaling',
                     'Other',
                 ]),
             ],
 
-            'notes' => 'nullable|string|max:2000',
+            'notes' => [
+                'nullable',
+                'string',
+                'max:2000',
+            ],
+
         ]);
 
         // Create or update the tooth record within this clinic and patient.
