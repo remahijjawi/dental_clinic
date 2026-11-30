@@ -22,6 +22,8 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ClinicSettingsController;
 use App\Http\Controllers\InvoicePrintController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\ProcedureController;
+use App\Http\Controllers\TreatmentPlanController;
 
 use App\Http\Controllers\LaboratoryController;
 use App\Http\Controllers\LabOrderController;
@@ -156,6 +158,32 @@ Route::middleware(['auth', 'clinic'])->group(function () {
             [ToothRecordController::class, 'storeOrUpdate']
         )->name('tooth-records.store');
 
+        // Treatment plan (JSON, used by the Dental Studio popups)
+        Route::post(
+            '/patients/{patient}/treatment-items',
+            [TreatmentPlanController::class, 'store']
+        )->name('treatment-items.store');
+
+        Route::patch(
+            '/patients/{patient}/treatment-items/{item}',
+            [TreatmentPlanController::class, 'update']
+        )->name('treatment-items.update');
+
+        Route::delete(
+            '/patients/{patient}/treatment-items/{item}',
+            [TreatmentPlanController::class, 'destroy']
+        )->name('treatment-items.destroy');
+
+        Route::post(
+            '/patients/{patient}/treatment-items/{item}/move',
+            [TreatmentPlanController::class, 'move']
+        )->name('treatment-items.move');
+
+        Route::patch(
+            '/patients/{patient}/treatment-steps/{step}',
+            [TreatmentPlanController::class, 'updateStep']
+        )->name('treatment-steps.update');
+
     });
 
 
@@ -173,6 +201,12 @@ Route::middleware(['auth', 'clinic'])->group(function () {
             '/invoices/{invoice}/payments',
             [PaymentController::class, 'store']
         )->name('invoices.payments.store');
+
+        // Submit Invoice to Jordan tax system (JoFotara)
+        Route::post(
+            '/invoices/{invoice}/submit-tax',
+            [InvoiceController::class, 'submitToTax']
+        )->name('invoices.submit-tax');
 
         // Print Invoice
         Route::get(
@@ -292,6 +326,19 @@ Route::middleware(['auth', 'clinic'])->group(function () {
             '/clinic-settings',
             [ClinicSettingsController::class, 'update']
         )->name('clinic-settings.update');
+
+        // Treatment catalog: procedures, steps and prices
+        Route::get('/procedures', [ProcedureController::class, 'index'])
+            ->name('procedures.index');
+
+        Route::post('/procedures', [ProcedureController::class, 'store'])
+            ->name('procedures.store');
+
+        Route::put('/procedures/{procedure}', [ProcedureController::class, 'update'])
+            ->name('procedures.update');
+
+        Route::delete('/procedures/{procedure}', [ProcedureController::class, 'destroy'])
+            ->name('procedures.destroy');
 
     });
 

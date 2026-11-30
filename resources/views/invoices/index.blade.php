@@ -149,14 +149,14 @@
                                                 <i class="fas fa-eye"></i>
                                             </a>
 
-                                            @if ((float) $invoice->paid_amount == 0 && $invoice->status !== 'cancelled')
+                                            @if ((float) $invoice->paid_amount == 0 && $invoice->status !== 'cancelled' && !$invoice->isSubmittedToTax())
                                                 <a href="{{ route('invoices.edit', $invoice) }}"
                                                     class="btn btn-sm btn-outline-warning" title="Edit">
                                                     <i class="fas fa-edit"></i>
                                                 </a>
                                             @endif
 
-                                            @if ($invoice->payments->isEmpty())
+                                            @if ($invoice->payments->isEmpty() && !$invoice->isSubmittedToTax())
                                                 <form action="{{ route('invoices.destroy', $invoice) }}" method="POST"
                                                     onsubmit="return confirm('Are you sure you want to delete this invoice?');">
                                                     @csrf

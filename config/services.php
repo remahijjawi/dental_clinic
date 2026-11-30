@@ -31,4 +31,14 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Jordan e-invoicing system (JoFotara / ISTD)
+    'jofotara' => [
+        'api_url' => env('JOFOTARA_API_URL', 'https://backend.jofotara.gov.jo/core/invoices/'),
+        'client_id' => env('JOFOTARA_CLIENT_ID'),
+        'secret_key' => env('JOFOTARA_SECRET_KEY'),
+        'tax_number' => env('JOFOTARA_TAX_NUMBER'),
+        'income_source_sequence' => env('JOFOTARA_INCOME_SOURCE_SEQUENCE'),
+        'seller_name' => env('JOFOTARA_SELLER_NAME', env('APP_NAME')),
+    ],
+
 ];

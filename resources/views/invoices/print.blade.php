@@ -356,6 +356,29 @@
             </div>
         @endif
 
+        {{-- Jordan e-invoice QR (JoFotara) --}}
+        @if($invoice->jofotara_qr)
+            <div class="mt-4 text-center">
+                <div id="jofotaraQr" class="d-inline-block" data-qr="{{ $invoice->jofotara_qr }}"></div>
+                <p class="small text-muted mt-1 mb-0">الفوترة الوطنية - Jordan e-Invoice</p>
+            </div>
+
+            <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+            <script>
+                (function() {
+                    var box = document.getElementById('jofotaraQr');
+                    if (box && window.QRCode) {
+                        new QRCode(box, {
+                            text: box.dataset.qr,
+                            width: 140,
+                            height: 140,
+                            correctLevel: QRCode.CorrectLevel.L
+                        });
+                    }
+                })();
+            </script>
+        @endif
+
         {{-- Footer --}}
         <div class="invoice-footer">
             <strong class="gold-text">Thank you for choosing {{ $clinic->name }}</strong>

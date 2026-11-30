@@ -321,6 +321,10 @@
                             <i class="fas fa-ban me-1"></i> Cancel Appointment
                         </button>
 
+                        <button type="button" class="btn btn-danger d-none" id="deleteAppointmentButton">
+                            <i class="fas fa-trash me-1"></i> Delete
+                        </button>
+
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                             Close
                         </button>
@@ -631,6 +635,8 @@
             const treatmentTypeInput = document.getElementById('treatment_type');
 
             const cancelAppointmentButton = document.getElementById('cancelAppointmentButton');
+            const deleteAppointmentButton = document.getElementById('deleteAppointmentButton');
+            const todayDate = @json(now()->toDateString());
             const saveAppointmentButton = document.getElementById('saveAppointmentButton');
 
             const statusSelect = document.getElementById('status');
@@ -735,6 +741,9 @@
                 saveAppointmentButton.disabled = false;
 
                 cancelAppointmentButton.classList.add('d-none');
+                deleteAppointmentButton.classList.add('d-none');
+
+                appointmentDate.min = todayDate;
 
                 // in_clinic is allowed only when editing an existing appointment
                 if (inClinicOption) {
@@ -962,7 +971,11 @@
 
                 saveAppointmentButton.textContent = 'Update Appointment';
 
-                cancelAppointmentButton.classList.remove('d-none');
+                cancelAppointmentButton.classList.toggle('d-none', button.dataset.status === 'cancelled');
+                deleteAppointmentButton.classList.remove('d-none');
+
+                // Old appointments keep their original date when edited.
+                appointmentDate.min = button.dataset.date < todayDate ? button.dataset.date : todayDate;
 
                 if (inClinicOption) {
                     inClinicOption.disabled = false;
@@ -997,46 +1010,70 @@
                 });
             });
 
-            // Cancel appointment
+            // Build and submit a hidden form (used by cancel and delete)
+            function submitAppointmentAction(action, method, extraFields) {
+
+                const actionForm = document.createElement('form');
+
+                actionForm.method = 'POST';
+                actionForm.action = action;
+
+                const fields = Object.assign({
+                    _token: appointmentForm.querySelector('input[name="_token"]').value,
+                    _method: method
+                }, extraFields || {});
+
+                Object.keys(fields).forEach(function(name) {
+                    const input = document.createElement('input');
+
+                    input.type = 'hidden';
+                    input.name = name;
+                    input.value = fields[name];
+
+                    actionForm.appendChild(input);
+                });
+
+                document.body.appendChild(actionForm);
+
+                actionForm.submit();
+            }
+
+            // Cancel appointment (status only)
             cancelAppointmentButton.addEventListener('click', function() {
 
                 if (!editingAppointment || !appointmentId.value) {
                     return;
                 }
 
-                const confirmed = confirm('Are you sure you want to cancel this appointment?');
-
-                if (!confirmed) {
+                if (!confirm('Are you sure you want to cancel this appointment?')) {
                     return;
                 }
 
-                const cancelForm = document.createElement('form');
+                submitAppointmentAction(
+                    @json(url('/appointments')) + '/' + encodeURIComponent(appointmentId.value) + '/status',
+                    'PATCH', {
+                        status: 'cancelled'
+                    }
+                );
+            });
 
-                cancelForm.method = 'POST';
+            // Delete appointment permanently
+            deleteAppointmentButton.addEventListener('click', function() {
 
-                cancelForm.action =
-                    @json(url('/appointments')) + '/' + encodeURIComponent(appointmentId.value);
+                if (!editingAppointment || !appointmentId.value) {
+                    return;
+                }
 
-                const csrfToken = appointmentForm.querySelector('input[name="_token"]').value;
+                if (!confirm('Are you sure you want to permanently delete this appointment?')) {
+                    return;
+                }
 
-                const csrfInput = document.createElement('input');
-
-                csrfInput.type = 'hidden';
-                csrfInput.name = '_token';
-                csrfInput.value = csrfToken;
-
-                const methodInput = document.createElement('input');
-
-                methodInput.type = 'hidden';
-                methodInput.name = '_method';
-                methodInput.value = 'DELETE';
-
-                cancelForm.appendChild(csrfInput);
-                cancelForm.appendChild(methodInput);
-
-                document.body.appendChild(cancelForm);
-
-                cancelForm.submit();
+                submitAppointmentAction(
+                    @json(url('/appointments')) + '/' + encodeURIComponent(appointmentId.value),
+                    'DELETE', {
+                        redirect_to: 'calendar'
+                    }
+                );
             });
 
             appointmentForm.addEventListener('submit', function(event) {

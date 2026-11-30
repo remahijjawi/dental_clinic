@@ -57,6 +57,11 @@ class Patient extends Model
         return $this->hasMany(ToolUsage::class);
     }
 
+    public function treatmentItems()
+    {
+        return $this->hasMany(TreatmentItem::class);
+    }
+
     // Laboratory Orders
     public function labOrders()
     {

@@ -248,12 +248,14 @@
             </div>
 
             <form
-                action="{{ route('appointments.destroy', $appointment) }}"
+                action="{{ route('appointments.update-status', $appointment) }}"
                 method="POST"
                 onsubmit="return confirm('Are you sure you want to cancel this appointment?');"
             >
                 @csrf
-                @method('DELETE')
+                @method('PATCH')
+
+                <input type="hidden" name="status" value="cancelled">
 
                 <button type="submit" class="btn btn-outline-danger px-4">
                     <i class="bi bi-x-circle me-1"></i>
@@ -267,6 +269,38 @@
     </div>
 
 @endif
+
+{{-- Delete Appointment --}}
+<div class="content-card mt-4">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+        <div>
+            <h6 class="fw-bold mb-1 text-danger">Delete Appointment</h6>
+
+            <small class="text-muted">
+                This will permanently remove the appointment. This cannot be undone.
+            </small>
+        </div>
+
+        <form
+            action="{{ route('appointments.destroy', $appointment) }}"
+            method="POST"
+            onsubmit="return confirm('Are you sure you want to permanently delete this appointment?');"
+        >
+            @csrf
+            @method('DELETE')
+
+            <button type="submit" class="btn btn-danger px-4">
+                <i class="fas fa-trash me-1"></i>
+                Delete Appointment
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
 
 @endsection
 

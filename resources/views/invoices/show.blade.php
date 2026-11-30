@@ -46,7 +46,7 @@
                     <i class="fas fa-print me-1"></i> Print Invoice
                 </a>
 
-                @if ($invoice->payments->isEmpty() && $invoice->status !== 'cancelled')
+                @if ($invoice->payments->isEmpty() && $invoice->status !== 'cancelled' && !$invoice->isSubmittedToTax())
                     <a href="{{ route('invoices.edit', $invoice) }}" class="btn btn-outline-warning">
                         <i class="fas fa-edit me-1"></i> Edit
                     </a>
@@ -271,6 +271,58 @@
             {{-- Payment Section --}}
             <div class="col-lg-4">
 
+                {{-- Jordan Tax (JoFotara) --}}
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-bold mb-0">
+                                <i class="fas fa-landmark me-1"></i>
+                                {{ app()->getLocale() == 'ar' ? 'الفوترة الوطنية (ضريبة الدخل)' : 'Jordan Tax (JoFotara)' }}
+                            </h6>
+
+                            @if ($invoice->isSubmittedToTax())
+                                <span class="badge bg-success">{{ app()->getLocale() == 'ar' ? 'مُرحّلة' : 'Submitted' }}</span>
+                            @elseif ($invoice->jofotara_status === 'failed')
+                                <span class="badge bg-danger">{{ app()->getLocale() == 'ar' ? 'فشل الترحيل' : 'Failed' }}</span>
+                            @else
+                                <span class="badge bg-secondary">{{ app()->getLocale() == 'ar' ? 'غير مُرحّلة' : 'Not submitted' }}</span>
+                            @endif
+                        </div>
+
+                        @if ($invoice->isSubmittedToTax())
+                            <p class="text-muted small mb-2">
+                                {{ $invoice->jofotara_submitted_at?->format('Y-m-d h:i A') }}
+                            </p>
+
+                            @if ($invoice->jofotara_qr)
+                                <div id="jofotaraQr" class="d-flex justify-content-center my-2"
+                                    data-qr="{{ $invoice->jofotara_qr }}"></div>
+                            @endif
+                        @else
+                            @if ($invoice->jofotara_status === 'failed' && $invoice->jofotara_error)
+                                <div class="alert alert-danger small py-2 mb-2">{{ $invoice->jofotara_error }}</div>
+                            @endif
+
+                            <p class="text-muted small">
+                                {{ app()->getLocale() == 'ar'
+                                    ? 'بعد الترحيل لا يمكن تعديل الفاتورة أو حذفها.'
+                                    : 'Once submitted, the invoice can no longer be edited or deleted.' }}
+                            </p>
+
+                            @if ($invoice->status !== 'cancelled')
+                                <form action="{{ route('invoices.submit-tax', $invoice) }}" method="POST"
+                                    onsubmit="if (!confirm('{{ app()->getLocale() == 'ar' ? 'ترحيل الفاتورة إلى دائرة ضريبة الدخل؟' : 'Submit this invoice to the Jordan tax system?' }}')) return false; this.querySelector('button').disabled = true; return true;">
+                                    @csrf
+                                    <button type="submit" class="btn btn-success w-100">
+                                        <i class="fas fa-paper-plane me-1"></i>
+                                        {{ app()->getLocale() == 'ar' ? 'ترحيل للضريبة' : 'Submit to Tax' }}
+                                    </button>
+                                </form>
+                            @endif
+                        @endif
+                    </div>
+                </div>
+
                 @if (!in_array($invoice->status, ['paid', 'cancelled']) && (float) $invoice->balance > 0)
 
                     <div class="card border-0 shadow-sm mb-4">
@@ -379,7 +431,7 @@
                 @endif
 
                 {{-- Delete Invoice --}}
-                @if ($invoice->payments->isEmpty())
+                @if ($invoice->payments->isEmpty() && !$invoice->isSubmittedToTax())
                     <div class="card border-0 shadow-sm">
                         <div class="card-body">
                             <h6 class="fw-bold mb-2">Delete Invoice</h6>
@@ -417,3 +469,22 @@
         }
     </style>
 @endpush
+
+@if ($invoice->jofotara_qr)
+    @push('scripts')
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                const box = document.getElementById('jofotaraQr');
+                if (box && window.QRCode) {
+                    new QRCode(box, {
+                        text: box.dataset.qr,
+                        width: 160,
+                        height: 160,
+                        correctLevel: QRCode.CorrectLevel.L
+                    });
+                }
+            });
+        </script>
+    @endpush
+@endif

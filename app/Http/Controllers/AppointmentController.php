@@ -254,7 +254,7 @@ class AppointmentController extends Controller
         $clinicId = $user->clinic_id;
 
         $validated = $request->validate([
-            'appointment_date' => ['required', 'date', 'after_or_equal:today'],
+            'appointment_date' => ['required', 'date'],
             'doctor_id' => [
                 'required',
                 'integer',
@@ -285,6 +285,15 @@ class AppointmentController extends Controller
         $interval = max(1, (int) ($clinic->appointment_duration ?? 30));
 
         $date = Carbon::parse($validated['appointment_date']);
+
+        // Past dates have no new slots, but the request must succeed so the
+        // edit screens can still keep an old appointment's original time.
+        if ($date->lt(now()->startOfDay())) {
+            return response()->json([
+                'slots' => [],
+                'message' => 'This date is in the past.',
+            ]);
+        }
 
         $workingDays = $clinic->working_days ?? [1, 2, 3, 4, 5];
 
@@ -410,7 +419,16 @@ class AppointmentController extends Controller
             'appointment_date' => [
                 'required',
                 'date',
-                'after_or_equal:today',
+                // Editing an existing appointment may keep its original
+                // (possibly past) date. Only a changed date must be today or later.
+                function ($attribute, $value, $fail) use ($appointment) {
+                    $original = Carbon::parse($appointment->appointment_date)->toDateString();
+                    $newDate = Carbon::parse($value)->toDateString();
+
+                    if ($newDate !== $original && $newDate < now()->toDateString()) {
+                        $fail('The appointment date must be today or a future date.');
+                    }
+                },
             ],
 
             'appointment_time' => [
@@ -476,7 +494,17 @@ class AppointmentController extends Controller
             $duration
         ) {
 
-            if ($validated['status'] !== 'cancelled') {
+            // Only re-check availability when the booking slot itself changed,
+            // so status/notes edits on old appointments are always allowed.
+            $slotChanged =
+                Carbon::parse($appointment->appointment_date)->toDateString()
+                    !== Carbon::parse($validated['appointment_date'])->toDateString()
+                || substr((string) $appointment->appointment_time, 0, 5) !== $validated['appointment_time']
+                || (int) $appointment->doctor_id !== (int) $doctor->id
+                || (int) ($appointment->duration ?? 30) !== (int) $duration
+                || ($appointment->status === 'cancelled' && $validated['status'] !== 'cancelled');
+
+            if ($validated['status'] !== 'cancelled' && $slotChanged) {
 
                 $this->assertSlotAvailable(
                     $clinic,
@@ -511,22 +539,31 @@ class AppointmentController extends Controller
 
 
     // =========================================
-    // Cancel Appointment
+    // Delete Appointment
     // =========================================
 
-    public function destroy(Appointment $appointment)
+    public function destroy(Request $request, Appointment $appointment)
     {
         $this->ensureAppointmentAccess($appointment);
 
-        if ($appointment->status === 'cancelled') {
-            return back()->with('success', 'Appointment is already cancelled.');
+        $date = Carbon::parse($appointment->appointment_date);
+
+        $appointment->delete();
+
+        // Return to the calendar when the delete came from there,
+        // otherwise go to the appointments list (the show page no longer exists).
+        if ($request->input('redirect_to') === 'calendar') {
+            return redirect()
+                ->route('appointments.calendar', [
+                    'month' => $date->month,
+                    'year' => $date->year,
+                ])
+                ->with('success', 'Appointment deleted successfully.');
         }
 
-        $appointment->update([
-            'status' => 'cancelled',
-        ]);
-
-        return back()->with('success', 'Appointment cancelled successfully.');
+        return redirect()
+            ->route('appointments.index')
+            ->with('success', 'Appointment deleted successfully.');
     }
 
 

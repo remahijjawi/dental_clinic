@@ -23,6 +23,11 @@ class Invoice extends Model
         'installments_count',
         'status',
         'notes',
+        'jofotara_status',
+        'jofotara_uuid',
+        'jofotara_qr',
+        'jofotara_error',
+        'jofotara_submitted_at',
     ];
 
     protected $casts = [
@@ -36,7 +41,13 @@ class Invoice extends Model
         'paid_amount' => 'decimal:2',
         'balance' => 'decimal:2',
         'installments_count' => 'integer',
+        'jofotara_submitted_at' => 'datetime',
     ];
+
+    public function isSubmittedToTax(): bool
+    {
+        return $this->jofotara_status === 'submitted';
+    }
 
     public function clinic()
     {

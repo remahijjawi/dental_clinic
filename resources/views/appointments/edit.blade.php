@@ -354,6 +354,11 @@
                                     Scheduled
                                 </option>
 
+                                <option value="in_clinic"
+                                    {{ old('status', $appointment->status) == 'in_clinic' ? 'selected' : '' }}>
+                                    In Clinic
+                                </option>
+
                                 <option value="completed"
                                     {{ old('status', $appointment->status) == 'completed' ? 'selected' : '' }}>
                                     Completed

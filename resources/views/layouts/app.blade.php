@@ -531,6 +531,12 @@
                         <span class="menu-icon"><i class="fas fa-gear"></i></span>
                         <span>{{ __('messages.settings') }}</span>
                     </a>
+
+                    <a href="{{ route('procedures.index') }}"
+                        class="{{ request()->routeIs('procedures.*') ? 'active' : '' }}">
+                        <span class="menu-icon"><i class="fas fa-list-check"></i></span>
+                        <span>{{ app()->getLocale() == 'ar' ? 'الإجراءات العلاجية' : 'Treatment Procedures' }}</span>
+                    </a>
                 @endif
 
             </nav>

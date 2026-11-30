@@ -183,7 +183,17 @@
                                     </a>
 
 
+                                    {{-- Delete --}}
+                                    <form action="{{ route('appointments.destroy', $appointment) }}" method="POST"
+                                        class="d-inline"
+                                        onsubmit="return confirm('{{ app()->getLocale() == 'ar' ? 'هل أنت متأكد من حذف هذا الموعد نهائياً؟' : 'Are you sure you want to permanently delete this appointment?' }}');">
+                                        @csrf
+                                        @method('DELETE')
 
+                                        <button type="submit" class="action-btn cancel-btn" title="Delete Appointment">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
 
                                 </div>
                             </td>

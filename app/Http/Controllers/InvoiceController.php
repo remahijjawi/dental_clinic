@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 use App\Models\Invoice;
 use App\Models\Patient;
 use App\Models\Payment;
+use App\Services\JoFotaraService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -193,6 +194,8 @@ class InvoiceController extends Controller
     {
         $this->ensureClinicAccess($invoice);
 
+        $this->ensureNotSubmittedToTax($invoice);
+
         abort_if(
             $invoice->payments()->exists(),
             403,
@@ -210,6 +213,8 @@ class InvoiceController extends Controller
     public function update(Request $request, Invoice $invoice)
     {
         $this->ensureClinicAccess($invoice);
+
+        $this->ensureNotSubmittedToTax($invoice);
 
         abort_if(
             $invoice->payments()->exists(),
@@ -267,6 +272,8 @@ class InvoiceController extends Controller
     {
         $this->ensureClinicAccess($invoice);
 
+        $this->ensureNotSubmittedToTax($invoice);
+
         abort_if(
             $invoice->payments()->exists(),
             403,
@@ -278,6 +285,39 @@ class InvoiceController extends Controller
         return redirect()
             ->route('invoices.index')
             ->with('success', 'Invoice deleted successfully.');
+    }
+
+    // =========================================
+    // Submit to Jordan tax system (JoFotara)
+    // =========================================
+
+    public function submitToTax(Invoice $invoice, JoFotaraService $jofotara)
+    {
+        $this->ensureClinicAccess($invoice);
+
+        if ($invoice->status === 'cancelled') {
+            return back()->with('error', 'Cancelled invoices cannot be submitted to the tax system.');
+        }
+
+        if ($invoice->isSubmittedToTax()) {
+            return back()->with('success', 'Invoice was already submitted to the tax system.');
+        }
+
+        $result = $jofotara->submit($invoice);
+
+        return back()->with(
+            $result['success'] ? 'success' : 'error',
+            $result['message']
+        );
+    }
+
+    private function ensureNotSubmittedToTax(Invoice $invoice): void
+    {
+        abort_if(
+            $invoice->isSubmittedToTax(),
+            403,
+            'Invoices submitted to the tax system cannot be changed.'
+        );
     }
 
     private function ensureClinicAccess(Invoice $invoice): void
