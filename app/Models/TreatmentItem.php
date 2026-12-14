@@ -62,8 +62,9 @@ class TreatmentItem extends Model
         }
 
         $this->status = $status;
+        // Completed on the date of its last step, so back-dated steps give a back-dated completion.
         $this->completed_at = $status === 'completed'
-            ? ($this->completed_at ?? now())
+            ? ($steps->max('done_at') ?? now())
             : null;
 
         $this->save();

@@ -38,6 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
             unpaid: 'غير مدفوع',
             noPrice: 'بدون سعر',
             price: 'السعر',
+            date: 'التاريخ',
             total: 'المجموع',
             paidOf: 'مدفوع',
             notes: 'ملاحظات',
@@ -83,6 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
             unpaid: 'Unpaid',
             noPrice: 'No charge',
             price: 'Price',
+            date: 'Date',
             total: 'Total',
             paidOf: 'paid',
             notes: 'Notes',
@@ -152,6 +154,12 @@ document.addEventListener('DOMContentLoaded', () => {
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#39;');
+    }
+
+    // Local YYYY-MM-DD (not UTC, so it is still "today" late in the evening).
+    function today() {
+        const d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     }
 
     function money(value) {
@@ -566,9 +574,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     <div class="flex-grow-1">
                         <div class="step-name fw-semibold">${index + 1}. ${esc(step.name)}</div>
-                        ${step.is_done ? `<small class="text-muted">${esc(step.done_at || '')}${
-                            step.done_by ? ' · ' + esc(T.doneBy) + ' ' + esc(step.done_by) : ''}</small>` : ''}
+                        ${step.is_done && step.done_by ? `<small class="text-muted">${esc(T.doneBy)} ${esc(step.done_by)}</small>` : ''}
                     </div>
+
+                    <input type="date" class="form-control form-control-sm step-date"
+                        value="${esc(step.done_at || today())}" aria-label="${esc(T.date)}" title="${esc(T.date)}">
 
                     <input type="number" class="form-control form-control-sm step-price" min="0" step="0.01"
                         value="${hasPrice ? Number(step.price) : ''}" placeholder="${esc(T.price)}"
@@ -617,12 +627,27 @@ document.addEventListener('DOMContentLoaded', () => {
         // Done / paid ticks
         card.querySelectorAll('.step-line').forEach(line => {
             const stepId = line.dataset.step;
+            const dateInput = line.querySelector('.step-date');
+            const doneInput = line.querySelector('[data-field="is_done"]');
 
             line.querySelectorAll('input[data-field]').forEach(input => {
-                input.addEventListener('change', () => run(
-                    () => api('PATCH', url(config.urls.step, stepId), { [input.dataset.field]: input.checked }),
-                    card
-                ));
+                input.addEventListener('change', () => {
+                    const body = { [input.dataset.field]: input.checked };
+
+                    // Ticking done uses the date in the field (today unless changed).
+                    if (input === doneInput && input.checked && dateInput.value) {
+                        body.done_at = dateInput.value;
+                    }
+
+                    run(() => api('PATCH', url(config.urls.step, stepId), body), card);
+                });
+            });
+
+            // Changing the date of a step that is already done saves it right away.
+            dateInput.addEventListener('change', () => {
+                if (doneInput.checked && dateInput.value) {
+                    run(() => api('PATCH', url(config.urls.step, stepId), { done_at: dateInput.value }), card);
+                }
             });
 
             // Price: saved when the field is left (or Enter).

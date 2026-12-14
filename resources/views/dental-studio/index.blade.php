@@ -654,6 +654,10 @@
             width: 100px;
         }
 
+        .step-date {
+            width: 140px;
+        }
+
         .status-badge {
             font-size: 12px;
             padding: 5px 10px;

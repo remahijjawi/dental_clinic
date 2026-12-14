@@ -259,6 +259,7 @@ class TreatmentPlanController extends Controller
 
         $validated = $request->validate([
             'is_done' => ['sometimes', 'boolean'],
+            'done_at' => ['sometimes', 'nullable', 'date'],
             'is_paid' => ['sometimes', 'boolean'],
             'price' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999'],
         ]);
@@ -287,6 +288,11 @@ class TreatmentPlanController extends Controller
                     $step->done_at = $done ? now() : null;
                     $step->done_by = $done ? auth()->id() : null;
                 }
+            }
+
+            // Doctor-chosen date (defaults to today in the popup); only meaningful once done.
+            if (!empty($validated['done_at']) && $step->is_done) {
+                $step->done_at = \Carbon\Carbon::parse($validated['done_at'])->startOfDay();
             }
 
             if (array_key_exists('is_paid', $validated)) {
